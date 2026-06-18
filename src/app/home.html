@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>forum</title>
+  <link rel="stylesheet" href="/home.css">
+</head>
+<body>
+  <header class="header">
+    <h1 class="logo">forum</h1>
+  </header>
+
+  <main class="container">
+    <section class="post-box">
+      <input id="post-title" type="text" class="post-input post-title-input" placeholder="Title">
+      <textarea id="post-content" class="post-input post-content-input" placeholder="What's on your mind?" rows="4"></textarea>
+      <div class="post-box-actions">
+        <button id="publish-btn" class="publish-btn">Publish</button>
+      </div>
+    </section>
+
+    <section class="feed" id="feed"></section>
+  </main>
+
+  <script>
+    const posts = JSON.parse(document.getElementById('initial-data').textContent);
+
+    function renderPosts() {
+      const feed = document.getElementById('feed');
+      feed.innerHTML = posts.map(post => `
+        <article class="post">
+          <h2 class="post-title">${escapeHtml(post.title)}</h2>
+          <p class="post-body">${escapeHtml(post.content)}</p>
+          <time class="post-time">${new Date(post.createdAt).toLocaleString()}</time>
+        </article>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    document.getElementById('publish-btn').addEventListener('click', async () => {
+      const title = document.getElementById('post-title').value.trim();
+      const content = document.getElementById('post-content').value.trim();
+      if (!content) return;
+
+      const res = await fetch('/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content }),
+      });
+
+      if (res.ok) {
+        const post = await res.json();
+        posts.unshift(post);
+        renderPosts();
+        document.getElementById('post-title').value = '';
+        document.getElementById('post-content').value = '';
+      }
+    });
+
+    renderPosts();
+  </script>
+
+  <script id="initial-data" type="application/json">__INITIAL_POSTS__</script>
+</body>
+</html>
